@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>医疗经营数据驾驶舱 · Medical Operation Intelligence</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+
+<!-- ======================= HUD ======================= -->
+<div id="hud">
+
+  <!-- 顶部栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><span></span><span></span><span></span></div>
+      <div class="brand-text">
+        <h1>医疗经营数据驾驶舱</h1>
+        <p>MEDICAL OPERATION INTELLIGENCE <em>/</em> <span id="dataRange">2025.10.26 — 2026.10.25</span></p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="chip"><i class="dot"></i>ADS_DEPT_INCOME_DAY</div>
+      <div class="chip"><i class="dot dim"></i><span id="dayCount">365</span> 天</div>
+      <div class="chip"><i class="dot dim"></i><span id="deptCount">56</span> 科室</div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <!-- 左栏 -->
+  <aside class="panel panel-left">
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <section class="block rank-block">
+      <div class="panel-title"><i></i>科室收入 TOP 10<span class="sub" id="rankSub">近一年累计</span></div>
+      <div class="rank-list" id="rankList"></div>
+    </section>
+
+    <section class="block note-block">
+      <div class="panel-title"><i></i>数据口径</div>
+      <div class="note-list" id="noteList"></div>
+    </section>
+  </aside>
+
+  <!-- 右栏 -->
+  <aside class="panel panel-right">
+    <section class="block">
+      <div class="panel-title"><i></i>业务结构<span class="sub">门诊 / 住院 / 急诊</span></div>
+      <div class="donut-wrap">
+        <canvas id="donut" width="420" height="420"></canvas>
+        <div class="donut-center">
+          <span class="dc-label">总收入</span>
+          <span class="dc-value" id="donutTotal">--</span>
+        </div>
+      </div>
+      <div class="donut-legend" id="donutLegend"></div>
+    </section>
+
+    <section class="block">
+      <div class="panel-title"><i></i>收入构成<span class="sub">四大类</span></div>
+      <div class="mix-list" id="mixList"></div>
+    </section>
+
+    <section class="block">
+      <div class="panel-title"><i></i>医保类型<span class="sub">TOP 8</span></div>
+      <div class="ins-list" id="insList"></div>
+    </section>
+  </aside>
+
+  <!-- 底部时间轴 -->
+  <footer class="timeline">
+    <button id="playBtn" class="play-btn" title="播放 / 暂停时间演进">
+      <svg viewBox="0 0 24 24" class="icon-play"><path d="M8 5v14l11-7z"/></svg>
+      <svg viewBox="0 0 24 24" class="icon-pause"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+    </button>
+
+    <div class="tl-date" id="tlDate">2026-10-25</div>
+
+    <div class="tl-track" id="tlTrack">
+      <div class="tl-fill" id="tlFill"></div>
+      <div class="tl-head" id="tlHead"></div>
+      <div class="tl-ticks" id="tlTicks"></div>
+    </div>
+
+    <div class="tl-stats">
+      <div class="tl-stat"><span class="k">日收入</span><b id="tlIncome">--</b></div>
+      <div class="tl-stat"><span class="k">日人次</span><b id="tlVisits">--</b></div>
+      <div class="tl-stat"><span class="k">药占比</span><b id="tlDrugRatio">--</b></div>
+    </div>
+
+    <div class="tl-actions">
+      <button class="ghost-btn" id="viewReset" title="重置视角">重置视角</button>
+      <button class="ghost-btn" id="toggleAuto" title="自动旋转">自动旋转</button>
+    </div>
+  </footer>
+
+  <!-- 科室钻取 -->
+  <div class="drill" id="drill">
+    <div class="drill-head">
+      <div>
+        <h3 id="drillName">—</h3>
+        <p id="drillMeta">—</p>
+      </div>
+      <button class="drill-close" id="drillClose">×</button>
+    </div>
+    <div class="drill-kpis" id="drillKpis"></div>
+    <div class="drill-day" id="drillDay"></div>
+    <canvas id="drillChart" width="640" height="220"></canvas>
+    <div class="drill-foot" id="drillFoot"></div>
+  </div>
+
+  <!-- 悬浮提示 -->
+  <div class="tip" id="tip">
+    <div class="tip-name" id="tipName">—</div>
+    <div class="tip-val" id="tipVal">—</div>
+  </div>
+</div>
+
+<!-- 加载遮罩 -->
+<div id="loader">
+  <div class="loader-ring"><span></span><span></span><span></span></div>
+  <div class="loader-text">正在接入医疗经营数据…</div>
+</div>
+
+<!-- three.js r128 (UMD，file:// 可直接加载) -->
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/CopyShader.js"></script>
+<script src="vendor/LuminosityHighPassShader.js"></script>
+<script src="vendor/EffectComposer.js"></script>
+<script src="vendor/RenderPass.js"></script>
+<script src="vendor/ShaderPass.js"></script>
+<script src="vendor/MaskPass.js"></script>
+<script src="vendor/UnrealBloomPass.js"></script>
+
+<!-- 数据（由 build_data.py 生成，内联避免 file:// 的 CORS 限制） -->
+<script src="js/data.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
