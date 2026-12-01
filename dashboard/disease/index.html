@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>疾病与 DRG 经营分析报表 · 2025.01—2026.08</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ================= 侧栏 ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><span></span><span></span><span></span></div>
+      <div class="brand-text">
+        <h1>疾病与 DRG 经营分析</h1>
+        <p>2025.01 — 2026.08</p>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <a href="#overview" class="active"><i></i>总览</a>
+      <a href="#dept"><i></i>科室经营</a>
+      <a href="#drg"><i></i>DRG 病种</a>
+      <a href="#cross"><i></i>跨科室对比</a>
+      <a href="#income"><i></i>收入结构</a>
+      <a href="#insurance"><i></i>医保分析</a>
+      <a href="#patient"><i></i>患者画像</a>
+      <a href="#doctor"><i></i>医生绩效</a>
+      <a href="#trend"><i></i>时间趋势</a>
+      <a href="#notes"><i></i>数据说明</a>
+    </nav>
+
+    <div class="side-foot">
+      <div>数据源 <b>ADS_DISEASE_INCOME_LVL1-3</b></div>
+      <div>生成于 <span id="genTime">--</span></div>
+    </div>
+  </aside>
+
+  <!-- ================= 内容 ================= -->
+  <main class="content">
+
+    <header class="page-head">
+      <div>
+        <h2>疾病与 DRG 经营分析报表</h2>
+        <p>ADS_DISEASE_INCOME_LVL1 / LVL2 / LVL3 &nbsp;·&nbsp; 数据截至 2026-08-31</p>
+      </div>
+      <div class="head-meta">
+        <div class="hm"><span>病例数</span><b id="hmCases">--</b></div>
+        <div class="hm"><span>收入</span><b id="hmIncome">--</b></div>
+        <div class="hm"><span>DRG 组</span><b id="hmDrg">--</b></div>
+        <div class="hm"><span>科室</span><b id="hmDept">--</b></div>
+      </div>
+    </header>
+
+    <!-- ---------- 总览 ---------- -->
+    <section id="overview" class="section">
+      <div class="sec-title"><i></i>总览<span class="sub">2025.01 — 2026.08</span></div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="card full">
+        <div class="card-title">收入结构总览<span class="sub" id="mixSub">五大类</span></div>
+        <div class="chart" id="chartKpiMix" style="height:170px"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 科室经营 ---------- -->
+    <section id="dept" class="section">
+      <div class="sec-title"><i></i>科室经营<span class="sub">28 个科室</span></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">CMI – 例均费用 四象限<span class="sub">气泡大小＝病例数</span></div>
+          <div class="chart" id="chartDeptScatter" style="height:420px"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">科室收入与构成<span class="sub">五大类堆叠</span></div>
+          <div class="chart" id="chartDeptMix" style="height:420px"></div>
+        </div>
+      </div>
+      <div class="card full">
+        <div class="card-title">科室经营明细<span class="sub">按收入排序</span></div>
+        <div class="table-wrap" id="deptTable"></div>
+      </div>
+    </section>
+
+    <!-- ---------- DRG 病种 ---------- -->
+    <section id="drg" class="section">
+      <div class="sec-title"><i></i>DRG 病种经营<span class="sub">541 个 DRG 组</span></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">病种收入 TOP 25</div>
+          <div class="chart" id="chartDrgTop" style="height:520px"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">CMI – 例均费用 分布<span class="sub">识别高难度低收益病种</span></div>
+          <div class="chart" id="chartDrgScatter" style="height:520px"></div>
+        </div>
+      </div>
+      <div class="card full">
+        <div class="card-title">病种医保盈亏<span class="sub">PROFIT_HEAL · 病例≥20</span></div>
+        <div class="chart" id="chartDrgProfit" style="height:360px"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 跨科室 ---------- -->
+    <section id="cross" class="section">
+      <div class="sec-title"><i></i>同病种跨科室对比<span class="sub">同 DRG 不同科室的费用差异</span></div>
+      <div class="cross-grid" id="crossGrid"></div>
+    </section>
+
+    <!-- ---------- 收入结构 ---------- -->
+    <section id="income" class="section">
+      <div class="sec-title"><i></i>收入结构<span class="sub">22 项明细</span></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">22 项收入构成</div>
+          <div class="chart" id="chartIncomePie" style="height:440px"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">科室药占比 / 耗占比<span class="sub">TOP 15 科室</span></div>
+          <div class="chart" id="chartDeptRatio" style="height:440px"></div>
+        </div>
+      </div>
+      <div class="card full">
+        <div class="card-title">收入项目明细</div>
+        <div class="table-wrap" id="incomeTable"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 医保 ---------- -->
+    <section id="insurance" class="section">
+      <div class="sec-title"><i></i>医保分析<span class="sub">10 类医保</span></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">医保类型分布<span class="sub">按收入</span></div>
+          <div class="chart" id="chartInsPie" style="height:400px"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">医保基金 / 记账 / 盈亏</div>
+          <div class="chart" id="chartInsBar" style="height:400px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 患者 ---------- -->
+    <section id="patient" class="section">
+      <div class="sec-title"><i></i>患者画像<span class="sub">LVL3 病例级 · 21,925 例</span></div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title">年龄 × 例均费用</div>
+          <div class="chart" id="chartAge" style="height:340px"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">转诊情况</div>
+          <div class="chart" id="chartZzqk" style="height:340px"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">患者来源地</div>
+          <div class="chart" id="chartRegion" style="height:340px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 医生 ---------- -->
+    <section id="doctor" class="section">
+      <div class="sec-title"><i></i>医生绩效<span class="sub">管床医生 · 病例≥20</span></div>
+      <div class="card full">
+        <div class="card-title">管床医生 TOP 30<span class="sub">按病例数</span></div>
+        <div class="table-wrap" id="doctorTable"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 趋势 ---------- -->
+    <section id="trend" class="section">
+      <div class="sec-title"><i></i>时间趋势<span class="sub">20 个月</span></div>
+      <div class="card full">
+        <div class="card-title">月度病例 / 收入 / 例均 / CMI</div>
+        <div class="chart" id="chartTrend" style="height:400px"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 说明 ---------- -->
+    <section id="notes" class="section">
+      <div class="sec-title"><i></i>数据说明与风险提示</div>
+      <div class="card full notes-card">
+        <div class="notes" id="notesBox"></div>
+      </div>
+    </section>
+
+    <footer class="page-foot">
+      疾病与 DRG 经营分析报表 · 数据源 data_masked.sqlite3
+    </footer>
+
+  </main>
+</div>
+
+<script src="vendor/echarts.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

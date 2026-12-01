@@ -2743,4 +2743,267 @@
         <tag>SQL</tag>
       </tags>
   </entry>
+  <entry>
+    <title>「医疗数据分析」2.3 万份病案、541 个 DRG 组：一页报表看懂科室经营</title>
+    <url>/2026/12/01/%E7%96%BE%E7%97%85%E4%B8%8EDRG%E7%BB%8F%E8%90%A5%E5%88%86%E6%9E%90%E6%8A%A5%E8%A1%A8/</url>
+    <content><![CDATA[<blockquote>
+<p>医院信息科最不缺数据，最缺”看一眼就懂”。这张宽表叫 <code>ADS_DISEASE_INCOME_LVL1/2/3</code>，20 个月、2.35 万例出院病例、4.59 亿元收入、541 个 DRG 组。我把它做成一页纯静态报表：双击 HTML 就能看，22 张图、3 张明细表，不依赖后端、不联网。</p>
+</blockquote>
+<p><img src="/images/disease-report-preview.png" alt="疾病与 DRG 经营分析报表首屏"></p>
+<p>DRG 报表最容易犯的错，是把它做成一张”数字更大的 Excel”——把所有字段都堆上去，谁也不敢说哪一屏该看什么。这份报表的出发点反过来：<strong>先定口径，再问每一屏要回答什么问题</strong>，最后才决定画什么图。</p>
+<h2 id="在线体验"><a href="#在线体验" class="headerlink" title="在线体验"></a>在线体验</h2><p>下面就是成品，可以直接在文章里滚动查看：左侧导航切换区块，鼠标悬停看明细，图表都是可交互的。</p>
+<div style="position:relative;width:100%;height:660px;border-radius:10px;border:1px solid #24344d;overflow:hidden;background:#050a12;">
+<iframe src="/dashboard/disease/index.html" title="疾病与 DRG 经营分析报表" loading="lazy" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>
+</div>
+
+<blockquote>
+<p>内嵌窗口偏小，看不清细节时建议 <a href="/dashboard/disease/index.html">全屏打开报表 ↗</a>。</p>
+</blockquote>
+<h2 id="一、数据长什么样：一份病案，三个粒度"><a href="#一、数据长什么样：一份病案，三个粒度" class="headerlink" title="一、数据长什么样：一份病案，三个粒度"></a>一、数据长什么样：一份病案，三个粒度</h2><p>三张 ADS 表不是三份数据，而是同一份病案的三个”折叠方向”：</p>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>粒度</th>
+<th>支撑的分析</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>LVL1</code></td>
+<td>疾病 × 科室 × 月份</td>
+<td>KPI、科室经营、DRG 病种、月度趋势（19,863 行）</td>
+</tr>
+<tr>
+<td><code>LVL2</code></td>
+<td>同 LVL1 + 22 项收入明细</td>
+<td>收入结构、药占比 &#x2F; 耗占比</td>
+</tr>
+<tr>
+<td><code>LVL3</code></td>
+<td>病例级</td>
+<td>患者画像：年龄、来源地、转诊</td>
+</tr>
+</tbody></table>
+<p>规模一句话说完：<strong>23,503 例、4.59 亿元、例均 19,536 元、加权 CMI 0.90、平均住院日 10.5 天</strong>，覆盖 28 个科室、541 个 DRG 组、185 位管床医生。</p>
+<p>时间区间是 2025-01-02 ~ 2026-08-31，共 20 个月。源库里还有 2026-09，但整个月只有 1 例，这种月份放进趋势线会造出一个假的断崖，所以直接在脚本里用 <code>END = &#39;20260831&#39;</code> 切掉——<strong>宁可少一个月，也不要一个会误导人的点</strong>。</p>
+<h2 id="二、口径：报表的第一性原则"><a href="#二、口径：报表的第一性原则" class="headerlink" title="二、口径：报表的第一性原则"></a>二、口径：报表的第一性原则</h2><p>这一节是整份报表里最不”可视化”的部分，但它决定了后面 22 张图是否可信。</p>
+<p><strong>1. 收入有两个口径，差 611 万。</strong></p>
+<p>KPI、科室、DRG、月度全部用 <code>LVL1</code> 的 <code>INCOME_AMT</code>，合计 <strong>4.59 亿</strong>；而”收入结构”页必须用 <code>LVL2</code> 的 22 项明细，合计 <strong>4.65 亿</strong>。两者差 611 万，占比 1.3%——这是源数据本身不闭合，不是算错。</p>
+<p>我的处理是<strong>不抹平</strong>：在两处分别标注各自的口径和合计，让差异留在页面上。如果把一边强行缩放到另一边，看起来”对上了”，实际上是把一个真实的数据质量问题藏进了报表里。</p>
+<p><strong>2. 盈亏是医保口径，不是毛利。</strong></p>
+<p><code>PROFIT_HEAL = INCOME_HEAL − COST_HEAL</code>，<code>COST_HEAL</code> 是医保结算成本，不是医院真实成本。而真实成本的 <code>COST_AMT</code>、<code>PROFIT_AMT</code> 在库里<strong>整列为空</strong>。所以整份报表只谈”医保盈亏”，一个字都不提”毛利率”。这一条如果不说清楚，读者很容易把 1.22 亿当成利润。</p>
+<p><strong>3. 二十个指标，每个都要能追溯。</strong></p>
+<p><code>INCOME_AMT</code> 对应哪张表哪一列、<code>DISEASE_GRP_CMI</code> 是加权平均还是直接取值、住院日是 <code>HOSPITAI_DAYS</code> 加权还是求和——这些在写 SQL 之前就得定死。报表最后一屏专门留了一套”口径与风险”说明，就是为了让看报表的人不用来问你。</p>
+<h2 id="三、页面：11-个区块，22-张图"><a href="#三、页面：11-个区块，22-张图" class="headerlink" title="三、页面：11 个区块，22 张图"></a>三、页面：11 个区块，22 张图</h2><p>结构是”左侧结论、右侧结构、底部时间”的老套路，但每个区块只回答一个问题：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">┌──────────┬──────────────────────────────────────────────┐</span><br><span class="line">│ 侧栏      │ 页头：病例数 / 收入 / DRG 组 / 科室           │</span><br><span class="line">│ 总览      ├──────────────────────────────────────────────┤</span><br><span class="line">│ 科室经营  │ 总览   6 项 KPI + 五大类收入结构条            │</span><br><span class="line">│ DRG 病种  │ 科室   CMI–例均四象限 + 收入构成 + 28 行明细   │</span><br><span class="line">│ 跨科室    │ DRG    收入 TOP25 + CMI–例均散点 + 医保盈亏    │</span><br><span class="line">│ 收入结构  │ 跨科   8 个 DRG 的同病种跨科室例均对比         │</span><br><span class="line">│ 医保分析  │ 收入   22 项明细 + 科室药占比/耗占比           │</span><br><span class="line">│ 患者画像  │ 医保   10 类医保分布 + 基金/记账/盈亏          │</span><br><span class="line">│ 医生绩效  │ 患者   年龄 × 例均 / 转诊 / 来源地             │</span><br><span class="line">│ 时间趋势  │ 医生   管床医生 TOP30 明细表                  │</span><br><span class="line">│ 数据说明  │ 趋势   月度病例 + 收入 + 例均双轴             │</span><br><span class="line">└──────────┴──────────────────────────────────────────────┘</span><br></pre></td></tr></table></figure>
+
+<p>具体到每一屏：</p>
+<table>
+<thead>
+<tr>
+<th>区块</th>
+<th>回答的问题</th>
+<th>主要图形</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>总览</td>
+<td>全院盘子多大、结构如何</td>
+<td>6 项 KPI + 四大类占比条</td>
+</tr>
+<tr>
+<td>科室经营</td>
+<td>哪些科室在赚钱、哪些在冲量</td>
+<td>CMI–例均四象限散点、五类堆叠条、28 行明细表</td>
+</tr>
+<tr>
+<td>DRG 病种</td>
+<td>钱花在哪些病种上</td>
+<td>收入 TOP25 条形、CMI–例均散点、医保盈亏正负条</td>
+</tr>
+<tr>
+<td>跨科室对比</td>
+<td>同一个病种，科室之间差多少</td>
+<td>8 组迷你横向条</td>
+</tr>
+<tr>
+<td>收入结构</td>
+<td>收入由什么构成</td>
+<td>22 项横向条、药占比&#x2F;耗占比双条</td>
+</tr>
+<tr>
+<td>医保分析</td>
+<td>谁在付钱、结余从哪来</td>
+<td>10 类医保饼图、三柱对比</td>
+</tr>
+<tr>
+<td>患者画像</td>
+<td>病人是谁、从哪来</td>
+<td>年龄柱+线、转诊、来源地</td>
+</tr>
+<tr>
+<td>医生绩效</td>
+<td>谁在管床、管了多少</td>
+<td>TOP30 明细表</td>
+</tr>
+<tr>
+<td>时间趋势</td>
+<td>有没有异常月份</td>
+<td>柱线双轴</td>
+</tr>
+<tr>
+<td>数据说明</td>
+<td>这份数据能信到什么程度</td>
+<td>口径与风险清单</td>
+</tr>
+</tbody></table>
+<p>散点图那块值得单独说：<strong>CMI 作横轴、例均费用作纵轴、气泡大小是病例数</strong>。一眼就能分出四类科室——高难度高费用（脊柱外科）、高难度低费用（康复科）、低难度高费用（需要解释）、低难度低费用（眼科、产科这类”走量”科室）。</p>
+<h2 id="四、报表自己读出来的五件事"><a href="#四、报表自己读出来的五件事" class="headerlink" title="四、报表自己读出来的五件事"></a>四、报表自己读出来的五件事</h2><p>数据画出来之后，有几个结论是提前没想到的。</p>
+<h3 id="4-1-同一个病种，跨科室差-9-5-倍"><a href="#4-1-同一个病种，跨科室差-9-5-倍" class="headerlink" title="4.1 同一个病种，跨科室差 9.5 倍"></a>4.1 同一个病种，跨科室差 9.5 倍</h3><p><code>RN29</code>（恶性及增生性疾病的靶向、免疫治疗）在 4 个科室的例均费用：</p>
+<table>
+<thead>
+<tr>
+<th>科室</th>
+<th>病例</th>
+<th>例均费用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>肿瘤血液科</td>
+<td>70</td>
+<td>7,546 元</td>
+</tr>
+<tr>
+<td>胸外科</td>
+<td>13</td>
+<td>13,099 元</td>
+</tr>
+<tr>
+<td>乳腺外科</td>
+<td>191</td>
+<td>14,190 元</td>
+</tr>
+<tr>
+<td>骨关节外科</td>
+<td>9</td>
+<td>71,912 元</td>
+</tr>
+</tbody></table>
+<p>同一个 DRG、同一个支付标准，最高是最低的 <strong>9.53 倍</strong>。另外 <code>BR25</code>（脑缺血性疾病）跨 5 个科室差 5.49 倍，<code>IU15</code>（骨病及关节病）差 5.23 倍。</p>
+<p>这种差异通常有三种解释：收治人群不同（合并症、分期）、治疗方案不同、或者编码归组出了问题。报表不能替你判断是哪一种，但它能<strong>把需要人工复核的少数几组精准指出来</strong>——这正是跨科室对比区块的价值。</p>
+<h3 id="4-2-CMI-和费用不总是同向，甚至会倒挂"><a href="#4-2-CMI-和费用不总是同向，甚至会倒挂" class="headerlink" title="4.2 CMI 和费用不总是同向，甚至会倒挂"></a>4.2 CMI 和费用不总是同向，甚至会倒挂</h3><p><code>FR23</code>（心力衰竭、休克，伴合并症）CMI <strong>5.80</strong>，例均却只有 <strong>2.52 万</strong>；<code>KS13</code>（糖尿病，伴合并症）CMI <strong>5.74</strong>，例均 <strong>1.44 万</strong>。</p>
+<p>糖尿病伴并发症的 CMI 是 5.74，这一条本身就值得警惕——CMI 是相对权重，如果某组的 <code>DISEASE_GRP_CMI</code> 取值偏高，那么用 CMI 去评价科室”技术难度”就会系统性失真。所以这份报表里，CMI 从来不单独出现，永远和例均费用、住院日放在同一张图或同一行表里。</p>
+<p>反例是 <code>AH29</code>（有创呼吸机支持 ≥96 小时）：CMI 8.74、例均 19.3 万、76 例、结余 247 万——这才是”高难度”该有的样子，难度、资源消耗、支付三者一致。</p>
+<h3 id="4-3-医保结余高度集中在少数外科病种"><a href="#4-3-医保结余高度集中在少数外科病种" class="headerlink" title="4.3 医保结余高度集中在少数外科病种"></a>4.3 医保结余高度集中在少数外科病种</h3><p>结余前五：<code>FM39</code> 经皮冠脉支架植入 <strong>+965 万</strong>、<code>LC19</code> 输尿管手术 +574 万、<code>FM49</code> 经皮大血管支架 +573 万、<code>EJ11</code> 呼吸系统其他手术 +432 万、<code>IB39</code> 脊柱相关手术 +413 万。</p>
+<p>亏损侧则是另一幅画面：<code>RN29</code> 靶向免疫治疗 <strong>−47.1 万</strong>、<code>JA29</code> 乳腺癌根治 −17.2 万、<code>GF39</code> 腹股沟疝手术 −11.3 万。</p>
+<p><code>RN29</code> 最典型：285 例、平均住院 <strong>2.08 天</strong>、例均 1.44 万——高例数、短住院、负结余。说明这类治疗已经日间化&#x2F;门诊化了，但支付端仍在按住院逻辑给钱。<strong>这类病种在 DRG 付费下会持续失血</strong>，是最该优先谈判或调整临床路径的对象。</p>
+<h3 id="4-4-康复科-55-4-天住院日，需要人工核实"><a href="#4-4-康复科-55-4-天住院日，需要人工核实" class="headerlink" title="4.4 康复科 55.4 天住院日，需要人工核实"></a>4.4 康复科 55.4 天住院日，需要人工核实</h3><p>康复医学科：749 例、例均 4.56 万、平均住院 <strong>55.4 天</strong>，是全院 10.5 天的 5.3 倍。对应病种 <code>XR21</code> 住院 49.2 天、<code>XR23</code> 住院 60.0 天。</p>
+<p>康复本身就是长周期，但 55 天这个量级必须核对：是康复疗程本身就这么长，还是把”压床”计入了康复床位。</p>
+<p>更麻烦的是，<code>XR21</code>&#x2F;<code>XR23</code> 的 <strong>RW &#x3D; 0.00，而 CMI &#x3D; 5.62</strong>——两者在逻辑上不可能同时成立。所以报表里明确标注：做 RW 加权分析时必须剔除这两个组。</p>
+<h3 id="4-5-老龄化是最硬的一条曲线"><a href="#4-5-老龄化是最硬的一条曲线" class="headerlink" title="4.5 老龄化是最硬的一条曲线"></a>4.5 老龄化是最硬的一条曲线</h3><table>
+<thead>
+<tr>
+<th>年龄段</th>
+<th>病例</th>
+<th>例均费用</th>
+<th>平均住院日</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>18–39</td>
+<td>3,421</td>
+<td>11,080 元</td>
+<td>4.9 天</td>
+</tr>
+<tr>
+<td>40–59</td>
+<td>5,145</td>
+<td>16,564 元</td>
+<td>6.4 天</td>
+</tr>
+<tr>
+<td>60–79</td>
+<td>6,349</td>
+<td>22,310 元</td>
+<td>9.6 天</td>
+</tr>
+<tr>
+<td>80+</td>
+<td>2,037</td>
+<td>30,221 元</td>
+<td>13.5 天</td>
+</tr>
+</tbody></table>
+<p>80 岁以上人群的例均费用是 18–39 岁的 <strong>2.7 倍</strong>，住院日是 <strong>2.8 倍</strong>，而且这条曲线在 60 岁之后明显加速。所有关于”控费”的讨论，最终都会落到这条曲线上。</p>
+<p>顺带一个结构性事实：患者来源地中北京市 18,754 例（约 79.8%），外省合计不到 5%，说明这是一家典型的区域医疗中心——<strong>异地就医的支付差异在这个数据集里几乎可以忽略</strong>。</p>
+<h2 id="五、必须写进报表的风险清单"><a href="#五、必须写进报表的风险清单" class="headerlink" title="五、必须写进报表的风险清单"></a>五、必须写进报表的风险清单</h2><p>做分析的人自己知道哪些字段不能用，但看报表的人不知道。所以这套清单直接放在页面最后一屏：</p>
+<table>
+<thead>
+<tr>
+<th>风险</th>
+<th>影响</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2026-07 &#x2F; 08 收入异常</td>
+<td>8 月例均 4.72 万，是平常月份（约 1.75 万）的 2.7 倍，疑为高值病例集中或补录</td>
+</tr>
+<tr>
+<td><code>COST_AMT</code> &#x2F; <code>PROFIT_AMT</code> 全空</td>
+<td>无法做真实成本与毛利分析</td>
+</tr>
+<tr>
+<td><code>DIP_GRP_CODE</code> &#x2F; <code>ACTUAL_SCORE</code> &#x2F; <code>EXECUTE_SCORE</code> 全空</td>
+<td>无法做 DIP 分值分析</td>
+</tr>
+<tr>
+<td><code>SQZYR</code>（术前住院日）全空</td>
+<td>无法做术前等待时间分析</td>
+</tr>
+<tr>
+<td><code>OPERATE_FLG</code> 全空</td>
+<td>无法按手术 &#x2F; 非手术分组</td>
+</tr>
+<tr>
+<td><code>REIM_RATIO</code> 取值 0–11.73%</td>
+<td>疑似少乘 100，本报表未使用</td>
+</tr>
+<tr>
+<td><code>XR21</code> &#x2F; <code>XR23</code> 的 RW &#x3D; 0</td>
+<td>与 CMI 5.62 矛盾，RW 加权时须剔除</td>
+</tr>
+<tr>
+<td>性别无法分析</td>
+<td>脱敏后身份证第 17 位已随机化</td>
+</tr>
+</tbody></table>
+<p>八条里有五条是”整列为空”。这不是抱怨，是<strong>把能力边界写在产品里</strong>：一个诚实的报表应该告诉使用者”这里我做不到”，而不是画一张看起来很专业但其实是猜的图。</p>
+<h2 id="六、技术选型：为什么坚持纯静态"><a href="#六、技术选型：为什么坚持纯静态" class="headerlink" title="六、技术选型：为什么坚持纯静态"></a>六、技术选型：为什么坚持纯静态</h2><p>需求很朴素：医院内网机器上，双击一个 HTML 就要能用，不能装环境、不能连网、不能有后端。</p>
+<p>于是整条链路只有两段：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">data_masked.sqlite3</span><br><span class="line">        │  build_report_data.py（290 行，mode=ro 只读）</span><br><span class="line">        ▼</span><br><span class="line">   data/*.json  ──►  js/data.js（内联成 window.REPORT_DATA）</span><br><span class="line">        │</span><br><span class="line">        ▼</span><br><span class="line"> index.html + css/style.css + js/app.js（37 KB）</span><br><span class="line">        │</span><br><span class="line">        ▼</span><br><span class="line">  双击即用 / 也可直接嵌入博客</span><br></pre></td></tr></table></figure>
+
+<p>几个具体决定：</p>
+<p><strong>数据内联，不用 fetch。</strong> <code>file://</code> 协议下 <code>fetch</code> 会被 CORS 直接拦死，所以数据以 <code>window.REPORT_DATA = &#123;...&#125;</code> 的形式内联进 <code>js/data.js</code>（59 KB）。代价是首屏要多下载几十 KB，换来的是零配置、零网络、离线可用。</p>
+<p><strong>ECharts 5.5 本地化。</strong> <code>vendor/echarts.min.js</code> 1.0 MB，不挂 CDN。内网环境里，任何一行外链都是一颗雷。</p>
+<p><strong>数据库只读打开。</strong> <code>sqlite3.connect(&#39;file:...?mode=ro&#39;, uri=True)</code>，从连接层就杜绝误写生产库。</p>
+<p><strong>表格用原生 HTML。</strong> 28 行科室表、22 行收入表、30 行医生表，没必要上表格组件；<code>position: sticky</code> 的表头配 <code>overflow: auto</code> 的容器就够，还顺带保住了打印和复制粘贴。</p>
+<p><strong>导航用 scroll 监听。</strong> 11 个区块的长滚动单页，<code>scroll</code> 事件里做一次位置判断，比 IntersectionObserver 更可控，也不会有跳变。</p>
+<p><strong>图表统一深色主题。</strong> 所有图的坐标系、tooltip、网格线都从一套 <code>BASE</code> 配置派生（青 <code>#22d3ee</code>、靛 <code>#818cf8</code>、紫 <code>#a78bfa</code>、玫红 <code>#fb7185</code>），避免 22 张图各写各的样式。窗口 <code>resize</code> 时统一 <code>chart.resize()</code>。</p>
+<h2 id="七、最后"><a href="#七、最后" class="headerlink" title="七、最后"></a>七、最后</h2><p>技术上没有任何新东西：ECharts、一个 Python 聚合脚本、原生 HTML 表格。真正花时间的是前三节——<strong>口径怎么定、异常月份怎么切、看起来矛盾的数字该信哪个</strong>。</p>
+<p>一个经营报表的价值，90% 取决于口径站不站得住，10% 才取决于好不好看。而好看的意义在于：让人愿意多看两眼，从而真的去看那 90%。</p>
+<blockquote>
+<p>说明：本文与在线报表使用的是<strong>脱敏数据集</strong>；线上副本中的管床医生姓名已替换为编号，患者层面不含任何可识别信息。</p>
+</blockquote>
+]]></content>
+      <categories>
+        <category>编程项目</category>
+      </categories>
+      <tags>
+        <tag>ECharts</tag>
+        <tag>数据可视化</tag>
+        <tag>医疗数据</tag>
+        <tag>SQLite</tag>
+        <tag>DRG</tag>
+      </tags>
+  </entry>
 </search>
